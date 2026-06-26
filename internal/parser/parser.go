@@ -1,0 +1,109 @@
+package parser
+
+import (
+	"errors"
+	"strings"
+)
+
+type Point struct {
+	X int
+	Y int
+}
+
+type Piece struct {
+	Cells []Point
+}
+
+func ParsePieces(s string) ([]Piece, error) {
+	lines := strings.Split(s, "\n")
+	if len(lines) != 4 {
+		return nil, errors.New("invalid row count")
+	}
+	hashCount := 0
+	cells := []Point{}
+	for y, line := range lines {
+		if len(line) != 4 {
+			return nil, errors.New("invalid row length")
+		}
+		for x, ch := range line {
+			if ch != '.' && ch != '#' {
+				return nil, errors.New("invalid character")
+			}
+			if ch == '#' {
+				hashCount++
+				cells = append(cells, Point{X: x, Y: y})
+			}
+		}
+	}
+	if hashCount != 4 {
+		return nil, errors.New("invalid hash count")
+	}
+	if !isConnected(cells) {
+		return nil, errors.New("disconnected shape")
+	}
+	return []Piece{
+		{Cells: cells},
+	}, nil
+}
+
+func areAdjacent(a, b Point) bool {
+	if a.X == b.X && abs(a.Y-b.Y) == 1 {
+		return true
+	}
+	if a.Y == b.Y && abs(a.X-b.X) == 1 {
+		return true
+	}
+	return false
+}
+
+func abs(n int) int {
+	if n < 0 {
+		return -n
+	}
+	return n
+}
+
+func isConnected(cells []Point) bool {
+	if len(cells) == 0 {
+		return false
+	}
+	visited := make([]bool, len(cells))
+	visited[0] = true
+	toVisit := []int{0}
+	visitedCount := 1
+
+	for len(toVisit) > 0 {
+		currentIndex := toVisit[len(toVisit)-1]
+		toVisit = toVisit[:len(toVisit)-1]
+
+		for nextIndex := range cells {
+			if visited[nextIndex] {
+				continue
+			}
+			if areAdjacent(cells[currentIndex], cells[nextIndex]) {
+				visited[nextIndex] = true
+				visitedCount++
+				toVisit = append(toVisit, nextIndex)
+			}
+		}
+	}
+	return visitedCount == len(cells)
+}
+
+func normalize(cells []Point) []Point {
+	if len(cells) == 0 {
+		return nil
+	}
+	minX := cells[0].X
+	minY := cells[0].Y
+	for _, cell := range cells {
+		if cell.X < minX {
+			minX = cell.X
+		}
+		if cell.Y < minY {
+			minY = cell.Y
+		}
+	}
+
+	return cells
+}
