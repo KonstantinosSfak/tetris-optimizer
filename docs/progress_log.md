@@ -31,6 +31,7 @@ The project currently has:
 - `internal/input/reader_test.go`
 - `internal/parser/parser.go`
 - `internal/parser/parser_test.go`
+- empty `internal/solver/` folder
 - documentation under `docs/`
 
 The accidental empty root-level `parser.go` was removed. Parser code belongs in `internal/parser/parser.go`.
@@ -41,7 +42,9 @@ The accidental empty root-level `parser.go` was removed. Parser code belongs in 
 
 - Go module exists.
 - Root CLI files exist.
-- `internal/input`, `internal/parser`, `internal/solver`, and `internal/output` folders were created.
+- `internal/input`, `internal/parser`, and `internal/solver` folders exist.
+- The accidental empty `internal/tetris` folder was renamed to `internal/solver`.
+- `internal/output` has not been created yet.
 
 ### CLI/Input
 
@@ -62,7 +65,8 @@ The accidental empty root-level `parser.go` was removed. Parser code belongs in 
 - fewer than four rows is rejected;
 - fewer than four `#` cells is rejected;
 - disconnected shape is rejected;
-- normalization of a bottom-right square is expected.
+- normalization of a bottom-right square is expected;
+- two valid pieces separated by one blank line parse successfully.
 
 The normalization test currently expects this input:
 
@@ -86,18 +90,27 @@ to produce normalized cells:
 - `Point`
 - `Piece`
 - `ParsePieces`
+- `parseOnePiece`
 - `areAdjacent`
 - `abs`
 - `isConnected`
-- partial `normalize`
+- `normalize`
 
-`ParsePieces` currently validates one tetromino block:
+`ParsePieces` currently:
+
+- splits input blocks using one blank line (`\n\n`);
+- loops over each block;
+- calls `parseOnePiece`;
+- returns pieces in input order.
+
+`parseOnePiece` currently validates one tetromino block:
 
 - exactly 4 rows;
 - each row length is 4;
 - only `.` and `#`;
 - exactly four `#` cells;
 - cells are connected by side adjacency.
+- cells are normalized before being returned.
 
 `isConnected` uses a small stack search:
 
@@ -106,65 +119,65 @@ to produce normalized cells:
 - explores adjacent unvisited cells;
 - returns true only if all cells are reachable.
 
-## Current Blocking Point
+## Current Status
 
-Normalization is not finished.
+Normalization is finished.
 
 `normalize(cells []Point) []Point` currently:
 
 - handles empty input;
 - finds `minX`;
 - finds `minY`;
-- still returns the original `cells`.
+- builds a new `[]Point`;
+- subtracts `minX` and `minY` from each cell;
+- returns normalized coordinates.
 
-Because `ParsePieces` also returns raw `cells`, the normalization test fails with:
+`ParsePieces` now supports the simple happy path for multiple tetromino blocks separated by one blank line.
 
-```txt
-cell 0 = {X:2 Y:2}, want {X:0 Y:0}
-```
-
-## Next Step
-
-Continue inside `normalize`.
-
-Concept:
-
-- find the smallest `X` and `Y`;
-- subtract those values from every point;
-- return the shifted points.
-
-Tiny next implementation step:
-
-1. Create a new slice, for example `normalized`.
-2. Loop over `cells`.
-3. Append a shifted `Point` where:
-   - new `X` is old `X - minX`;
-   - new `Y` is old `Y - minY`.
-4. Return the new slice.
-5. Then update `ParsePieces` to return `Piece{Cells: normalize(cells)}`.
-
-After that, run:
+The focused parser test currently passes:
 
 ```bash
 go test -count=1 ./internal/parser
 ```
 
-Expected result after the correct normalization change:
-
 ```txt
 ok
 ```
 
+## Current Blocking Point
+
+Parser separator validation is not strict enough yet.
+
+Because `ParsePieces` uses `strings.Split(s, "\n\n")`, the parser needs tests and logic for malformed file-level structure:
+
+- empty file;
+- extra blank lines between pieces;
+- missing blank line between pieces;
+- trailing blank lines or extra trailing content;
+- more pieces than uppercase labels can clearly represent.
+
+## Next Step
+
+Add parser tests for strict file-level validation.
+
+Tiny next test step:
+
+1. Add an empty-file parser test.
+2. Run:
+
+```bash
+go test -count=1 ./internal/parser
+```
+
+3. Then add tests for extra and missing blank lines.
+
 ## Important Upcoming Work
 
-After normalization passes:
+After strict parser validation:
 
-1. Add support for multiple tetromino blocks separated by one blank line.
-2. Reject missing or extra blank lines.
-3. Reject empty files.
-4. Reject more pieces than uppercase labels can represent clearly.
-5. Add parser tests for official bad examples from `docs/golden_tests.md`.
-6. Move on to `internal/solver` only after parser behavior is understood and tested.
+1. Add parser tests for official bad examples from `docs/golden_tests.md`.
+2. Create `internal/output` when output formatting work begins.
+3. Move on to `internal/solver` only after parser behavior is understood and tested.
 
 ## Commands Used Often
 
