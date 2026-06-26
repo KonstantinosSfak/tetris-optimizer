@@ -14,20 +14,20 @@ type Piece struct {
 	Cells []Point
 }
 
-func ParsePieces(s string) ([]Piece, error) {
+func parseOnePiece(s string) (Piece, error) {
 	lines := strings.Split(s, "\n")
 	if len(lines) != 4 {
-		return nil, errors.New("invalid row count")
+		return Piece{}, errors.New("invalid row count")
 	}
 	hashCount := 0
 	cells := []Point{}
 	for y, line := range lines {
 		if len(line) != 4 {
-			return nil, errors.New("invalid row length")
+			return Piece{}, errors.New("invalid row length")
 		}
 		for x, ch := range line {
 			if ch != '.' && ch != '#' {
-				return nil, errors.New("invalid character")
+				return Piece{}, errors.New("invalid character")
 			}
 			if ch == '#' {
 				hashCount++
@@ -36,14 +36,29 @@ func ParsePieces(s string) ([]Piece, error) {
 		}
 	}
 	if hashCount != 4 {
-		return nil, errors.New("invalid hash count")
+		return Piece{}, errors.New("invalid hash count")
 	}
 	if !isConnected(cells) {
-		return nil, errors.New("disconnected shape")
+		return Piece{}, errors.New("disconnected shape")
 	}
-	return []Piece{
-		{Cells: cells},
+	return Piece{
+		Cells: normalize(cells),
 	}, nil
+}
+
+func ParsePieces(s string) ([]Piece, error) {
+	blocks := strings.Split(s, "\n\n")
+	pieces := []Piece{}
+	for _, block := range blocks {
+		piece, err := parseOnePiece(block)
+		if err != nil {
+			return nil, err
+		}
+
+		pieces = append(pieces, piece)
+
+	}
+	return pieces, nil
 }
 
 func areAdjacent(a, b Point) bool {
@@ -104,6 +119,14 @@ func normalize(cells []Point) []Point {
 			minY = cell.Y
 		}
 	}
+	normalized := []Point{}
+	for _, cell := range cells {
+		shifted := Point{
+			X: cell.X - minX,
+			Y: cell.Y - minY,
+		}
+		normalized = append(normalized, shifted)
+	}
 
-	return cells
+	return normalized
 }

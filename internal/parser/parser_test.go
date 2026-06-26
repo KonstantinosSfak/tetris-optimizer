@@ -106,3 +106,37 @@ func TestNormalization(t *testing.T) {
 		}
 	}
 }
+
+func TestParsePieceCounts(t *testing.T) {
+	tests := []struct {
+		name       string
+		raw        string
+		wantPieces int
+	}{
+		{
+			name: "two valid pieces",
+			raw: `#...
+#...
+#...
+#...
+
+....
+....
+..##
+..##`,
+			wantPieces: 2,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			pieces, err := ParsePieces(tt.raw)
+			if err != nil {
+				t.Fatalf("ParsePieces returned error: %v", err)
+			}
+			if len(pieces) != tt.wantPieces {
+				t.Fatalf("len(pieces) = %d, want %d", len(pieces), tt.wantPieces)
+			}
+		})
+	}
+}
