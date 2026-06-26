@@ -21,60 +21,166 @@ func TestParseValidVerticalPiece(t *testing.T) {
 	}
 }
 
-func TestParseInvalidCharacter(t *testing.T) {
-	raw := `#...
+func TestParseInvalidInputs(t *testing.T) {
+	tests := []struct {
+		name string
+		raw  string
+	}{
+		{
+			name: "empty file",
+			raw:  "",
+		},
+		{
+			name: "invalid character",
+			raw: `#...
 #...
 #...
-x...`
-
-	_, err := ParsePieces(raw)
-	if err == nil {
-		t.Fatalf("ParsePieces error = nil, want non-nil")
-	}
-}
-
-func TestParseInvalidRowLength(t *testing.T) {
-	raw := `#...
+x...`,
+		},
+		{
+			name: "invalid row length",
+			raw: `#...
 #...
 #...
-#..`
-	_, err := ParsePieces(raw)
-	if err == nil {
-		t.Fatalf("ParsePieces error = nil, want non-nil")
-	}
-}
-
-func TestParseFewerThanFourRows(t *testing.T) {
-	raw := `#...
+#..`,
+		},
+		{
+			name: "fewer than four rows",
+			raw: `#...
 #...
-#...`
-
-	_, err := ParsePieces(raw)
-	if err == nil {
-		t.Fatalf("ParsePieces error = nil, want non-nil")
-	}
-}
-
-func TestParseFewerThanFourHashes(t *testing.T) {
-	raw := `#...
+#...`,
+		},
+		{
+			name: "more than four rows",
+			raw: `#...
 #...
 #...
-....`
-
-	_, err := ParsePieces(raw)
-	if err == nil {
-		t.Fatal("ParsePieces error = nil, want non-nil")
-	}
-}
-func TestParseDisconnectedShape(t *testing.T) {
-	raw := `#..#
+#...
+....`,
+		},
+		{
+			name: "fewer than four hashes",
+			raw: `#...
+#...
+#...
+....`,
+		},
+		{
+			name: "more than four hashes",
+			raw: `##..
+##..
+#...
+....`,
+		},
+		{
+			name: "disconnected shape",
+			raw: `#..#
 ....
 ....
-#..#`
+#..#`,
+		},
+		{
+			name: "extra blank line inside piece",
+			raw: `#...
+#...
 
-	_, err := ParsePieces(raw)
-	if err == nil {
-		t.Fatal("ParsePieces error = nil, want non-nil")
+#...
+#...`,
+		},
+		{
+			name: "extra blank line between pieces",
+			raw: `#...
+#...
+#...
+#...
+
+
+....
+....
+..##
+..##`,
+		},
+		{
+			name: "missing blank line between pieces",
+			raw: `#...
+#...
+#...
+#...
+....
+....
+..##
+..##`,
+		},
+		{
+			name: "trailing blank line",
+			raw:  "#...\n#...\n#...\n#...\n\n",
+		},
+		{
+			name: "official badexample00",
+			raw: `####
+...#
+....
+....`,
+		},
+		{
+			name: "official badexample01",
+			raw: `...#
+..#.
+.#..
+#...`,
+		},
+		{
+			name: "official badexample02",
+			raw: `...#
+...#
+#...
+#...`,
+		},
+		{
+			name: "official badexample03",
+			raw: `....
+....
+....
+....`,
+		},
+		{
+			name: "official badexample04",
+			raw: `..##
+....
+....
+##..`,
+		},
+		{
+			name: "official badformat",
+			raw: `...#
+...#
+...#
+...#
+....
+....
+....
+####
+
+
+.###
+...#
+....
+....
+
+....
+..##
+.##.
+....`,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := ParsePieces(tt.raw)
+			if err == nil {
+				t.Fatal("ParsePieces error = nil, want non-nil")
+			}
+		})
 	}
 }
 
@@ -138,5 +244,22 @@ func TestParsePieceCounts(t *testing.T) {
 				t.Fatalf("len(pieces) = %d, want %d", len(pieces), tt.wantPieces)
 			}
 		})
+	}
+}
+
+func TestParseRejectsTooManyPieces(t *testing.T) {
+	block := `#...
+#...
+#...
+#...`
+
+	raw := block
+	for i := 1; i < 27; i++ {
+		raw += "\n\n" + block
+	}
+
+	_, err := ParsePieces(raw)
+	if err == nil {
+		t.Fatal("ParsePieces error = nil, want non-nil")
 	}
 }

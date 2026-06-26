@@ -31,7 +31,8 @@ The project currently has:
 - `internal/input/reader_test.go`
 - `internal/parser/parser.go`
 - `internal/parser/parser_test.go`
-- empty `internal/solver/` folder
+- `internal/solver/board.go`
+- `internal/solver/board_test.go`
 - documentation under `docs/`
 
 The accidental empty root-level `parser.go` was removed. Parser code belongs in `internal/parser/parser.go`.
@@ -60,13 +61,24 @@ The accidental empty root-level `parser.go` was removed. Parser code belongs in 
 `internal/parser/parser_test.go` currently tests:
 
 - valid vertical tetromino parses successfully;
-- invalid character is rejected;
-- invalid row length is rejected;
-- fewer than four rows is rejected;
-- fewer than four `#` cells is rejected;
-- disconnected shape is rejected;
+- invalid inputs using a table-driven test:
+  - empty file;
+  - invalid character;
+  - invalid row length;
+  - fewer than four rows;
+  - more than four rows;
+  - fewer than four `#` cells;
+  - more than four `#` cells;
+  - disconnected shape;
+  - extra blank line inside a piece;
+  - extra blank line between pieces;
+  - missing blank line between pieces;
+  - trailing blank line;
+  - official `badexample00` through `badexample04`;
+  - official `badformat`;
 - normalization of a bottom-right square is expected;
-- two valid pieces separated by one blank line parse successfully.
+- two valid pieces separated by one blank line parse successfully;
+- more than 26 pieces is rejected.
 
 The normalization test currently expects this input:
 
@@ -99,6 +111,7 @@ to produce normalized cells:
 `ParsePieces` currently:
 
 - splits input blocks using one blank line (`\n\n`);
+- rejects more than 26 pieces;
 - loops over each block;
 - calls `parseOnePiece`;
 - returns pieces in input order.
@@ -119,6 +132,31 @@ to produce normalized cells:
 - explores adjacent unvisited cells;
 - returns true only if all cells are reachable.
 
+### Solver Board Added
+
+`internal/solver/board.go` currently defines:
+
+- `Board`
+- `NewBoard`
+
+`Board` currently stores:
+
+- `Size int`
+- `Cells [][]rune`
+
+`NewBoard(size int)` currently:
+
+- creates a square `size` by `size` grid;
+- fills every cell with `.`;
+- returns the initialized board.
+
+`internal/solver/board_test.go` currently tests:
+
+- `NewBoard(3)` sets `Size` to `3`;
+- the board has 3 rows;
+- each row has 3 cells;
+- every cell starts as `.`.
+
 ## Current Status
 
 Normalization is finished.
@@ -134,50 +172,64 @@ Normalization is finished.
 
 `ParsePieces` now supports the simple happy path for multiple tetromino blocks separated by one blank line.
 
-The focused parser test currently passes:
+Strict parser validation is covered by tests for malformed rows, malformed piece structure, malformed blank-line separation, official bad examples, empty input, and more than 26 pieces.
+
+All current tests pass:
 
 ```bash
-go test -count=1 ./internal/parser
+go test -count=1 ./...
 ```
 
 ```txt
-ok
+ok  	tetris-optimizer
+ok  	tetris-optimizer/internal/input
+ok  	tetris-optimizer/internal/parser
+ok  	tetris-optimizer/internal/solver
 ```
 
 ## Current Blocking Point
 
-Parser separator validation is not strict enough yet.
+Parser work is complete enough to move to the solver phase.
 
-Because `ParsePieces` uses `strings.Split(s, "\n\n")`, the parser needs tests and logic for malformed file-level structure:
+Initial board representation is implemented and tested.
 
-- empty file;
-- extra blank lines between pieces;
-- missing blank line between pieces;
-- trailing blank lines or extra trailing content;
-- more pieces than uppercase labels can clearly represent.
+Last verified after `NewBoard` implementation:
+
+```bash
+go test -count=1 ./...
+```
 
 ## Next Step
 
-Add parser tests for strict file-level validation.
+Add board placement checks in `internal/solver`.
 
-Tiny next test step:
+Concept:
 
-1. Add an empty-file parser test.
-2. Run:
+- A normalized piece has coordinates relative to `(0,0)`.
+- To test placement, add a candidate board offset to each piece cell.
+- A piece cannot be placed if any target cell is outside the board.
+- A piece cannot be placed if any target cell is already occupied.
+
+Tiny next implementation step:
+
+1. Add a test for rejecting a piece placed outside the board.
+2. Define the smallest placement-check API, for example `CanPlace`.
+3. Implement only enough logic to pass that test.
+4. Run:
 
 ```bash
-go test -count=1 ./internal/parser
+go test -count=1 ./internal/solver
 ```
-
-3. Then add tests for extra and missing blank lines.
 
 ## Important Upcoming Work
 
-After strict parser validation:
+After placement rejection:
 
-1. Add parser tests for official bad examples from `docs/golden_tests.md`.
-2. Create `internal/output` when output formatting work begins.
-3. Move on to `internal/solver` only after parser behavior is understood and tested.
+1. Add board placement rejection test for overlap.
+2. Add board placement success tests.
+3. Add place/remove helper tests.
+4. Implement solver search only after board helpers are understood and tested.
+5. Create `internal/output` when output formatting work begins.
 
 ## Commands Used Often
 

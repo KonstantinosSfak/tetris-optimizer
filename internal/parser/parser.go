@@ -48,6 +48,9 @@ func parseOnePiece(s string) (Piece, error) {
 
 func ParsePieces(s string) ([]Piece, error) {
 	blocks := strings.Split(s, "\n\n")
+	if len(blocks) > 26 {
+		return nil, errors.New("too many pieces")
+	}
 	pieces := []Piece{}
 	for _, block := range blocks {
 		piece, err := parseOnePiece(block)
