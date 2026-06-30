@@ -1,6 +1,6 @@
 # Progress Log — tetris-optimizer
 
-Last updated: 2026-06-30
+Last updated: 2026-07-01
 
 ## Collaboration Rule
 
@@ -38,6 +38,8 @@ The project currently has:
 - `internal/output/formatter.go`
 - `internal/output/formatter_test.go`
 - documentation under `docs/`
+- `README.md`
+- `.gitignore`
 
 The accidental empty root-level `parser.go` was removed earlier. Parser code belongs in `internal/parser/parser.go`.
 
@@ -274,6 +276,55 @@ Result:
 
 - `go run . tmp/badexample01.txt` printed `ERROR`.
 
+
+### Documentation And Audit Prep Added
+
+- `README.md` was created at the project root with:
+  - project goal and behavior;
+  - input and output format;
+  - package responsibilities;
+  - parser, normalization, and backtracking reasoning;
+  - run and test commands;
+  - audit expectations.
+- `.gitignore` was created with:
+
+```txt
+tmp/
+```
+
+- The official audit link was checked:
+
+```txt
+https://github.com/01-edu/public/tree/master/subjects/tetris-optimizer/audit
+```
+
+- The audit directory contains `README.md`; the actual examples are sibling directories under:
+
+```txt
+https://github.com/01-edu/public/tree/master/subjects/tetris-optimizer
+```
+
+- `docs/polish.md` was added to track optional final polish work before submission.
+
+### Recent Local Audit Notes
+
+- Running `go run . sample.txt` printed `ERROR` when `sample.txt` did not exist. That was correct behavior for an invalid file path.
+- A later `sample.txt` contained official `badexample00`, which also correctly printed `ERROR`.
+- The current observed `sample.txt` content matched the official `hardexam` shape set with 12 tetrominoes:
+  - total filled cells: `12 * 4 = 48`;
+  - minimum square size: `7 * 7 = 49`;
+  - expected dot count: `1`.
+- The hard example can take time because the solver uses recursive backtracking and must search many placements.
+- To verify output piece identity, build and count labels:
+
+```bash
+go build -o tmp/tetris-optimizer .
+./tmp/tetris-optimizer sample.txt > tmp/out.txt
+grep -o '[A-Z]' tmp/out.txt | sort | uniq -c
+```
+
+For `hardexam`, labels `A` through `L` should each appear exactly four times.
+
 ## Current Status
 
 Parser work is complete enough for the current stage.
@@ -285,6 +336,10 @@ Output formatting is implemented and tested.
 `main.go` is connected through input, parser, solver, and output packages.
 
 Root CLI tests cover argument errors, missing file errors, one valid solved file, and one invalid tetromino file.
+
+Project documentation now includes `README.md` and `docs/polish.md`.
+
+`.gitignore` now ignores `tmp/`.
 
 Last verified with:
 
@@ -304,25 +359,29 @@ ok  	tetris-optimizer/internal/solver
 
 ## Current Blocking Point
 
-Prepare final project documentation and audit cleanup:
+Final audit polish and cleanup:
 
-- create `README.md`;
-- keep `tmp/` files out of submission;
+- verify parser behavior with valid files that end in one normal final newline;
+- add tests for final newline behavior before changing parser behavior;
+- decide whether local `sample.txt` should be ignored or removed before submission;
 - run final tests;
-- review parser newline behavior;
-- run more manual golden checks if official examples are available;
+- run official bad examples and good example dot-count checks;
+- verify hard example label counts;
 - prepare audit explanation.
 
 ## Important Upcoming Work
 
-1. Create a short practical `README.md`.
-2. Add or verify `.gitignore` coverage for local temporary files if needed.
-3. Run package tests.
-4. Run golden manual tests from `docs/golden_tests.md`.
-5. Check official bad examples and dot-count expectations when local fixtures or audit files are available.
-6. Review parser newline behavior against subject/audit files.
-7. Refactor only after tests pass.
-8. Keep temporary audit/sample assets out of the final submission.
+1. Read `docs/polish.md`.
+2. Test valid one-piece and multi-piece inputs with one normal final newline.
+3. If needed, update parser behavior carefully and keep strict rejection for extra blank lines.
+4. Add parser and CLI tests for final newline behavior.
+5. Consider adding `sample.txt` to `.gitignore` if it remains local test data.
+6. Run package tests.
+7. Run golden manual tests from `docs/golden_tests.md`.
+8. Run official audit bad examples and dot-count checks.
+9. Verify hard example label counts.
+10. Refactor only after tests pass.
+11. Keep temporary audit/sample assets out of the final submission.
 
 ## Commands Used Often
 
