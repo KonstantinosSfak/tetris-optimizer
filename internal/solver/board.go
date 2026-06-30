@@ -1,5 +1,9 @@
 package solver
 
+import (
+	"tetris-optimizer/internal/parser"
+)
+
 type Board struct {
 	Size  int
 	Cells [][]rune
@@ -17,5 +21,49 @@ func NewBoard(size int) Board {
 	return Board{
 		Size:  size,
 		Cells: cells,
+	}
+}
+
+func (b Board) CanPlace(piece parser.Piece, offsetX, offsetY int) bool {
+
+	for _, cell := range piece.Cells {
+		boardX := offsetX + cell.X
+		boardY := offsetY + cell.Y
+		if boardX < 0 {
+			return false
+		}
+		if boardY < 0 {
+			return false
+		}
+		if boardX >= b.Size {
+			return false
+		}
+		if boardY >= b.Size {
+			return false
+		}
+		if b.Cells[boardY][boardX] != '.' {
+			return false
+		}
+	}
+	return true
+}
+
+func (b Board) Place(piece parser.Piece, offsetX, offsetY int, label rune) {
+	for _, cell := range piece.Cells {
+		boardX := offsetX + cell.X
+		boardY := offsetY + cell.Y
+
+		b.Cells[boardY][boardX] = label
+
+	}
+}
+
+func (b Board) Remove(piece parser.Piece, offsetX, offsetY int) {
+	for _, cell := range piece.Cells {
+		boardX := offsetX + cell.X
+		boardY := offsetY + cell.Y
+
+		b.Cells[boardY][boardX] = '.'
+
 	}
 }
