@@ -59,7 +59,12 @@ The accidental empty root-level `parser.go` was removed earlier. Parser code bel
 - Missing file path prints `ERROR`.
 - `internal/input.ReadFile` reads raw file contents.
 - Input reader tests cover successful read and missing path.
-- `main.go` is not yet connected to parser, solver, or output formatting.
+- `main.go` now connects the full flow:
+  - read file;
+  - parse pieces;
+  - solve board;
+  - format board;
+  - print the solved board or `ERROR`.
 
 ### Parser Tests Added
 
@@ -212,7 +217,7 @@ to produce normalized cells:
 - one vertical line grows until it fits in a 4 by 4 board;
 - two vertical line pieces solve side by side in a 4 by 4 board with `A` then `B`.
 
-### Output Package Started
+### Output Package Added
 
 `internal/output/formatter.go` currently defines:
 
@@ -221,11 +226,53 @@ to produce normalized cells:
 Current implementation status:
 
 - `FormatBoard` has the correct basic signature.
-- `FormatBoard` currently returns an empty string placeholder.
+- `FormatBoard` walks the solved board row by row.
+- It appends each rune cell to the result string.
+- It appends `"\n"` after each board row.
 
 `internal/output/formatter_test.go` currently tests:
 
 - a known 2 by 2 board containing `A` cells should format as exactly `"AA\nAA\n"`.
+- a mixed 3 by 3 board preserves labels and dots exactly.
+
+### CLI Tests Added
+
+`main_test.go` currently tests:
+
+- missing argument prints `ERROR`;
+- too many arguments prints `ERROR`;
+- missing file path prints `ERROR`;
+- a valid one-piece file prints exactly `"AA\nAA\n"`;
+- an invalid disconnected tetromino file prints exactly `"ERROR\n"`.
+
+### Manual Golden Checks Run
+
+Manual checks run with temporary files under `tmp/`:
+
+- `go run . tmp/subject_sample.txt` printed the subject sample board:
+
+```txt
+ABBBB.
+ACCCEE
+AFFCEE
+A.FFGG
+HHHDDG
+.HDD.G
+```
+
+- Dot count check passed for the subject sample:
+
+```bash
+go run . tmp/subject_sample.txt | tr -cd '.' | wc -c
+```
+
+Result:
+
+```txt
+4
+```
+
+- `go run . tmp/badexample01.txt` printed `ERROR`.
 
 ## Current Status
 
@@ -233,7 +280,11 @@ Parser work is complete enough for the current stage.
 
 Solver board helpers and the first recursive solver are implemented and tested.
 
-Output formatting is the current active step. The first formatter test exists and is intentionally failing because `FormatBoard` has not been implemented yet.
+Output formatting is implemented and tested.
+
+`main.go` is connected through input, parser, solver, and output packages.
+
+Root CLI tests cover argument errors, missing file errors, one valid solved file, and one invalid tetromino file.
 
 Last verified with:
 
@@ -246,63 +297,30 @@ Current result:
 ```txt
 ok  	tetris-optimizer
 ok  	tetris-optimizer/internal/input
-FAIL	tetris-optimizer/internal/output
+ok  	tetris-optimizer/internal/output
 ok  	tetris-optimizer/internal/parser
 ok  	tetris-optimizer/internal/solver
 ```
 
-The failing output test is:
-
-```txt
-FormatBoard() = "", want "AA\nAA\n"
-```
-
 ## Current Blocking Point
 
-Implement `FormatBoard` in `internal/output/formatter.go`.
+Prepare final project documentation and audit cleanup:
 
-Concept:
-
-- Walk through the solved board row by row.
-- Convert each rune cell to text.
-- Add a newline after each board row.
-- Return the final string.
-
-Tiny next implementation step:
-
-1. In `FormatBoard`, start with an empty result string.
-2. Loop over `board.Cells`.
-3. Loop over each cell in the row.
-4. Append `string(cell)` to the result.
-5. Append `"\n"` after each row.
-6. Return the result.
-7. Run:
-
-```bash
-go test -count=1 ./internal/output
-```
-
-Then run:
-
-```bash
-go test -count=1 ./...
-```
+- create `README.md`;
+- keep `tmp/` files out of submission;
+- run final tests;
+- review parser newline behavior;
+- run more manual golden checks if official examples are available;
+- prepare audit explanation.
 
 ## Important Upcoming Work
 
-After output formatting passes:
-
-1. Add more output formatting tests if useful, especially dots and mixed labels.
-2. Connect packages through `main.go`:
-   - read file;
-   - parse pieces;
-   - solve board;
-   - format board;
-   - print solution or `ERROR`.
-3. Update `main_test.go` for full CLI behavior.
-4. Run package tests.
-5. Run golden manual tests from `docs/golden_tests.md`.
-6. Check official bad examples and dot-count expectations when local fixtures or audit files are available.
+1. Create a short practical `README.md`.
+2. Add or verify `.gitignore` coverage for local temporary files if needed.
+3. Run package tests.
+4. Run golden manual tests from `docs/golden_tests.md`.
+5. Check official bad examples and dot-count expectations when local fixtures or audit files are available.
+6. Review parser newline behavior against subject/audit files.
 7. Refactor only after tests pass.
 8. Keep temporary audit/sample assets out of the final submission.
 
