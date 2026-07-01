@@ -247,6 +247,29 @@ func TestParsePieceCounts(t *testing.T) {
 	}
 }
 
+func TestValidSquarePieceEndingWithNewLine(t *testing.T) {
+
+	raw := "....\n....\n..##\n..##\n"
+	pieces, err := ParsePieces(raw)
+	if err != nil {
+		t.Fatalf("ParsePieces returned unexpected error: %v", err)
+	}
+	if len(pieces) != 1 {
+		t.Fatalf("len(pieces) = %d, want 1", len(pieces))
+	}
+}
+
+func TestValidSquareTwoPiecesEndingWithNewLine(t *testing.T) {
+	raw := "#...\n#...\n#...\n#...\n\n....\n....\n..##\n..##\n"
+	pieces, err := ParsePieces(raw)
+	if err != nil {
+		t.Fatalf("ParsePieces returned unexpected error: %v", err)
+	}
+	if len(pieces) != 2 {
+		t.Fatalf("len(pieces) = %d, want 2", len(pieces))
+	}
+}
+
 func TestParseRejectsTooManyPieces(t *testing.T) {
 	block := `#...
 #...

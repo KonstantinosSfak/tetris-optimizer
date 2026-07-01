@@ -1,3 +1,4 @@
+// Package main wires the CLI argument to input, parser, solver, and output packages.
 package main
 
 import (
@@ -10,6 +11,7 @@ import (
 )
 
 func main() {
+	// The subject requires the same ERROR output for bad usage and bad input.
 	if len(os.Args) != 2 {
 		fmt.Println("ERROR")
 		return
