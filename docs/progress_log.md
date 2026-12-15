@@ -16,12 +16,6 @@ Follow `AGENTS.md` strictly. This project is in mentor mode:
 
 ## Project State
 
-Current working directory:
-
-```txt
-/home/kostis/Zone01/Imperative 2/tetris-optimizer
-```
-
 The project currently has:
 
 - `go.mod`
